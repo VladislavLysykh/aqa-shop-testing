@@ -1,0 +1,37 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.local
+
+# Node.js
+node_modules/
+
+# Test artifacts
+artifacts/
+allure-results/
+allure-report/
+.coverage
+htmlcov/
+*.log
+
+# Operating system
+Thumbs.db
+.DS_Store
+
+# Original educational service
+/aqa-shop.jar
+/application.properties
+/gate-simulator/app.js
+/gate-simulator/data.json
+/gate-simulator/package.json
+/gate-simulator/package-lock.json
