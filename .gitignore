@@ -3,6 +3,7 @@
 venv/
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
 
 # IDE
@@ -16,6 +17,9 @@ __pycache__/
 # Node.js
 node_modules/
 
+# Browser drivers
+drivers/
+
 # Test artifacts
 artifacts/
 allure-results/
@@ -23,6 +27,14 @@ allure-report/
 .coverage
 htmlcov/
 *.log
+debug_page.png
+
+# Local manual testing materials
+/баг 1/
+/баг 2/
+/баг 3/
+/баг 4/
+/баш 2/
 
 # Operating system
 Thumbs.db
