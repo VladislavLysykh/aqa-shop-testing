@@ -1,0 +1,110 @@
+name: AQA Shop Automated Tests
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  automated-tests:
+    name: Pytest and Selenium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      CI: "true"
+      BASE_URL: "http://127.0.0.1:8080"
+
+    steps:
+      - name: Checkout testing repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Checkout private service repository
+        uses: actions/checkout@v7
+        with:
+          repository: VladislavLysykh/aqa-shop-service
+          token: ${{ secrets.SERVICE_REPO_TOKEN }}
+          path: service-source
+          persist-credentials: false
+
+      - name: Prepare application files
+        run: |
+          cp service-source/aqa-shop.jar .
+          cp service-source/application.properties .
+          cp service-source/gate-simulator/app.js gate-simulator/
+          cp service-source/gate-simulator/data.json gate-simulator/
+          cp service-source/gate-simulator/package.json gate-simulator/
+          cp service-source/gate-simulator/package-lock.json gate-simulator/
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip check
+
+      - name: Check environment
+        run: |
+          python --version
+          python -m pytest --version
+          google-chrome --version
+          docker --version
+          docker compose version
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Start application
+        run: docker compose up -d --build
+
+      - name: Wait for application readiness
+        run: |
+          for attempt in {1..60}; do
+            if curl -fsS --max-time 5 "$BASE_URL" > /dev/null; then
+              echo "Application is ready"
+              exit 0
+            fi
+            echo "Waiting for application: $attempt/60"
+            sleep 3
+          done
+
+          echo "Application failed to start"
+          docker compose ps -a
+          exit 1
+
+      - name: Check container status
+        run: docker compose ps
+
+      - name: Run automated tests
+        id: pytest
+        run: python -m pytest -v
+
+      - name: Upload test results and screenshots
+        if: always() && steps.pytest.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: aqa-shop-test-results
+          path: |
+            artifacts/test-results.xml
+            artifacts/screenshots/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Show container status on failure
+        if: failure()
+        run: docker compose ps -a
+
+      - name: Stop Docker containers
+        if: always()
+        run: docker compose down 
